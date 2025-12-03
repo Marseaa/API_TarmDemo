@@ -1,0 +1,32 @@
+version: "3.9"
+
+services:
+  llama-server:
+    image: ghcr.io/ggerganov/llama.cpp:server-cuda
+    container_name: inferencia-demo-llama-server
+    environment:
+      - LLAMA_ARG_MODEL=/models/deepseek-ft-tarm-demo.gguf
+      - LLAMA_ARG_PORT=8080
+      - LLAMA_ARG_N_GPU_LAYERS=99
+      - LLAMA_ARG_CTX_SIZE=2048
+    volumes:
+      - ./deepseek-ft-tarm-demo/deepseek-ft-tarm-demo:/models
+    ports:
+      - "8080:8080"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  tarm-api:
+    build: .
+    container_name: inferencia-demo-api
+    depends_on:
+      - llama-server
+    environment:
+      - LLAMA_URL=http://llama-server:8080
+    ports:
+      - "8000:8000"
